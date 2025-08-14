@@ -1,0 +1,72 @@
+name: Autograding Tests
+on: [push, workflow_dispatch, repository_dispatch]
+
+permissions:
+  checks: write
+  actions: read
+  contents: read
+
+jobs:
+  build:
+    name: Autograding
+    runs-on: ubuntu-latest
+    if: github.actor != 'github-classroom[bot]'
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Python for testing
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.10'
+
+      - name: Compile C code for testing
+        id: compile
+        # Override CFLAGS to inject the -DTESTING=1 macro for predictable tests.
+        run: make all CFLAGS="-Wall -Wextra -std=c11 -lm -DTESTING=1"
+
+      # Day 6 In-Class Assignment Tests (40 points)
+      - name: Test - RPS Game Logic
+        if: success() && steps.compile.outcome == 'success'
+        uses: education/autograding-test-reporter@v1
+        with:
+          test-name: Test - RPS Game Logic
+          command: |
+            python3 -m unittest tests.TestDay6C.test_rps_player_win
+            python3 -m unittest tests.TestDay6C.test_rps_computer_win
+            python3 -m unittest tests.TestDay6C.test_rps_tie
+          points: 40
+
+      # Day 6 Homework Assignment Tests (60 points)
+      - name: Test - Todo List (Add & View)
+        if: success() && steps.compile.outcome == 'success'
+        uses: education/autograding-test-reporter@v1
+        with:
+          test-name: Test - Todo List (Add & View)
+          command: |
+            python3 -m unittest tests.TestDay6C.test_todo_add_and_view
+            python3 -m unittest tests.TestDay6C.test_todo_view_empty
+          points: 20
+
+      - name: Test - Todo List (Mark Complete)
+        if: success() && steps.compile.outcome == 'success'
+        uses: education/autograding-test-reporter@v1
+        with:
+          test-name: Test - Todo List (Mark Complete)
+          command: 'python3 -m unittest tests.TestDay6C.test_todo_mark_complete'
+          points: 20
+
+      - name: Test - Todo List (Edge Cases)
+        if: success() && steps.compile.outcome == 'success'
+        uses: education/autograding-test-reporter@v1
+        with:
+          test-name: Test - Todo List (Edge Cases)
+          command: 'python3 -m unittest tests.TestDay6C.test_todo_list_full'
+          points: 20
+
+      # Final Reporter
+      - name: Autograding Reporter
+        uses: education/autograding-grader-results@v1
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+
